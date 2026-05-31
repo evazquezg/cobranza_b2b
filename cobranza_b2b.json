@@ -1,0 +1,160 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        48
+      ],
+      "id": "e7318ea1-0760-4d47-9002-a0b966a6f7ca",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1y3DyAm1sRgBdZlX1IgKFZj4E0KrH2HW_rFZviOW7-hg",
+          "mode": "list",
+          "cachedResultName": "base_datos_cobranza",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1y3DyAm1sRgBdZlX1IgKFZj4E0KrH2HW_rFZviOW7-hg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1431870831,
+          "mode": "list",
+          "cachedResultName": "Facturas_Vencidas",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1y3DyAm1sRgBdZlX1IgKFZj4E0KrH2HW_rFZviOW7-hg/edit#gid=1431870831"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -112,
+        48
+      ],
+      "id": "f6fd9a96-d87b-44d0-af6c-d9ebf42b682d",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Au8XoYiFKmwSxHHQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "Eres un experto en cobranza corporativa B2B. Tu objetivo es redactar ÚNICAMENTE el cuerpo de un correo de seguimiento de facturas vencidas.\nREGLAS ESTRICTAS DE FORMATO:\n1. La respuesta la debes dar únicamente en HTML.\n2. Adapta tu tono según la antigüedad de la deuda. Si es menor a 30 días, sé un recordatorio muy amistoso. Si es de 31 a 120 días sube el tono de petición, siempre siendo cordial. Si es de 121 días o más, sé firme, formal y menciona que es urgente regularizar la cuenta.\n3. No usar \\n ni saltos de línea reales.\n4. Separar párrafos únicamente con <br><br>.\n5. Iniciar siempre con: Estimados [Cliente],\n6. Terminar siempre con:\n<br><br>Saludos cordiales,<br><br>[Tu Nombre]<br>[Tu Cargo]<br>[Tu Empresa]\n7. Resaltar factura y montos con <b>.\n8. No agregar campos adicionales."
+            },
+            {
+              "content": "=Redacta un correo para el cliente {{$json.Cliente}}.\n- Factura pendiente: {{$json.Factura}}\n- Saldo vencido: ${{$json.Saldo}}\n- Antigüedad de la deuda: {{$json.Segmento_cartera}}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        112,
+        48
+      ],
+      "id": "3842f636-dac8-479a-8b48-7a8dd44e6b89",
+      "name": "Message a model",
+      "alwaysOutputData": false,
+      "credentials": {
+        "openAiApi": {
+          "id": "5R3wF1DRmaqnJdNK",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Get row(s) in sheet').item.json.Email }}",
+        "subject": "={{ $('Get row(s) in sheet').item.json.Cliente }} // Estado de cuenta - Factura {{ $('Get row(s) in sheet').item.json.Factura }}",
+        "message": "={{ $json.output[0].content[0].text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        464,
+        48
+      ],
+      "id": "bee7db86-1e84-4525-bb41-50da4090e47c",
+      "name": "Send a message",
+      "webhookId": "55e8b770-aae2-426b-80b8-522bab5df67f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BiZpeqZVXSDQJBMN",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7dac4bea-8561-4176-a4a1-f54151e08e5f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "973dbbd004dd7837e18c3f16206af06b2f4d188214061d6ceab1da7782a434bd"
+  },
+  "id": "VSvuGznvP8IB0mK1",
+  "tags": []
+}
